@@ -1,3 +1,5 @@
+import { type Modifiers, type QueryBuilder } from 'objection';
+
 import {
   AbstractModel,
   DatabaseTableName
@@ -10,6 +12,14 @@ class User extends AbstractModel {
 
   public static get tableName(): typeof DatabaseTableName.USERS {
     return DatabaseTableName.USERS;
+  }
+
+  public static get modifiers(): Modifiers<QueryBuilder<User>> {
+    return {
+      withoutPassword(builder: QueryBuilder<User>): void {
+        void builder.select('id', 'email', 'createdAt', 'updatedAt');
+      }
+    };
   }
 }
 

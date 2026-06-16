@@ -6,7 +6,6 @@
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "rootDir": ".",
     "outDir": "build",
     "paths": {

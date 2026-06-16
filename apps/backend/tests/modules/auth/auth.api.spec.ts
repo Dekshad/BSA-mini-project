@@ -153,4 +153,85 @@ describe(`${authApiPath} routes`, () => {
       );
     });
   });
+
+  describe(`${joinPath([
+    config.ENV.APP.API_PATH,
+    API_V1_VERSION_PREFIX,
+    APIPath.AUTH,
+    AuthApiPath.SIGN_IN
+  ])} (${HTTPMethod.POST}) endpoint`, () => {
+    const app = getApp();
+    const loginEndpoint = joinPath([
+      config.ENV.APP.API_PATH,
+      API_V1_VERSION_PREFIX,
+      APIPath.AUTH,
+      AuthApiPath.SIGN_IN
+    ]);
+
+    it('should return 404 if user does not exist', async () => {
+      const response = await app
+        .inject()
+        .post(loginEndpoint)
+        .body({
+          [UserPayloadKey.EMAIL]: faker.internet.email(),
+          [UserPayloadKey.PASSWORD]: faker.internet.password()
+        });
+
+      expect(response.statusCode).toBe(HTTPCode.NOT_FOUND);
+      expect(response.json<Record<'message', string>>().message).toBe(
+        'User not found'
+      );
+    });
+
+    it('should return 422 if credentials are invalid (incorrect password)', async () => {
+      const [validTestUser] = TEST_USERS_CREDENTIALS as [UserSignUpRequestDto];
+
+      // Sign up the user first
+      await app.inject().post(registerEndpoint).body(validTestUser);
+
+      const response = await app
+        .inject()
+        .post(loginEndpoint)
+        .body({
+          [UserPayloadKey.EMAIL]: validTestUser[UserPayloadKey.EMAIL],
+          [UserPayloadKey.PASSWORD]: 'wrongpassword'
+        });
+
+      expect(response.statusCode).toBe(HTTPCode.UNPROCESSED_ENTITY);
+      expect(response.json<Record<'message', string>>().message).toBe(
+        'Login failed. Invalid Email or Password'
+      );
+    });
+
+    it('should return 200 and auth token if login is successful', async () => {
+      const [, secondTestUser] = TEST_USERS_CREDENTIALS as [
+        UserSignUpRequestDto,
+        UserSignUpRequestDto
+      ];
+
+      // Sign up the user first
+      const signUpResponse = await app
+        .inject()
+        .post(registerEndpoint)
+        .body(secondTestUser);
+
+      const response = await app
+        .inject()
+        .post(loginEndpoint)
+        .body(secondTestUser);
+
+      expect(response.statusCode).toBe(HTTPCode.OK);
+      expect(response.json()).toEqual(
+        expect.objectContaining({
+          token: expect.stringContaining(
+            `token from {"id":${signUpResponse.json<UserSignUpResponseDto>().id}}`
+          ),
+          user: expect.objectContaining({
+            id: signUpResponse.json<UserSignUpResponseDto>().id,
+            [UserPayloadKey.EMAIL]: secondTestUser[UserPayloadKey.EMAIL]
+          })
+        })
+      );
+    });
+  });
 });
