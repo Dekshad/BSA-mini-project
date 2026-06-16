@@ -21,6 +21,14 @@ class User
 
     return user ?? null;
   }
+
+  public async getByEmailWithPassword(
+    email: string
+  ): Promise<null | UserModel> {
+    const user = await this.model.query().findOne({ email });
+
+    return user ?? null;
+  }
 }
 
 export { User };

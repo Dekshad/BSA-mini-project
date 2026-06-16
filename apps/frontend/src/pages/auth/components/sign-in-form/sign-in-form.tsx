@@ -1,21 +1,39 @@
 import { Button, Input, NavLink } from '~/libs/components/components.js';
-import { AppRoute, ButtonColor } from '~/libs/enums/enums.js';
-import { useAppForm } from '~/libs/hooks/hooks.js';
+import { AppRoute, ButtonColor, DataStatus } from '~/libs/enums/enums.js';
+import { useAppForm, useAppSelector } from '~/libs/hooks/hooks.js';
+import { type UserSignInRequestDto } from '~/modules/auth/auth.js';
+import { signIn as signInValidationSchema } from '~/modules/auth/libs/validation-schemas/validation-schemas.js';
 import { UserPayloadKey } from '~/modules/user/user.js';
 
 import { DEFAULT_SIGN_IN_PAYLOAD } from './libs/common/constants.js';
 import styles from './styles.module.scss';
 
-const SignInForm: React.FC = () => {
-  const { control, errors } = useAppForm({
-    defaultValues: DEFAULT_SIGN_IN_PAYLOAD
+type Properties = {
+  onSubmit: (payload: UserSignInRequestDto) => void;
+};
+
+const SignInForm: React.FC<Properties> = ({ onSubmit }) => {
+  const { control, errors, handleSubmit, reset } = useAppForm({
+    defaultValues: DEFAULT_SIGN_IN_PAYLOAD,
+    validationSchema: signInValidationSchema
   });
+
+  const authDataStatus = useAppSelector(({ auth }) => {
+    return auth.dataStatus;
+  });
+
+  const isLoading = authDataStatus === DataStatus.PENDING;
+
+  const handleFormSubmit = (values: UserSignInRequestDto): void => {
+    onSubmit(values);
+    reset();
+  };
 
   return (
     <>
       <h2 className={styles['title']}>Login to your account</h2>
-      <form name="loginForm">
-        <fieldset className={styles['fieldset']}>
+      <form name="loginForm" onSubmit={handleSubmit(handleFormSubmit)}>
+        <fieldset className={styles['fieldset']} disabled={isLoading}>
           <Input
             control={control}
             errors={errors}
@@ -30,7 +48,13 @@ const SignInForm: React.FC = () => {
             placeholder="Password"
             type="password"
           />
-          <Button color={ButtonColor.TEAL} isFluid isPrimary type="submit">
+          <Button
+            color={ButtonColor.TEAL}
+            isFluid
+            isLoading={isLoading}
+            isPrimary
+            type="submit"
+          >
             Sign In
           </Button>
         </fieldset>
