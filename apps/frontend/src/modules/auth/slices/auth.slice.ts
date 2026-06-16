@@ -4,7 +4,7 @@ import { DataStatus } from '~/libs/enums/enums.js';
 import { type ValueOf } from '~/libs/types/types.js';
 import { type UserSignUpResponseDto } from '~/modules/auth/auth.js';
 
-import { signUp } from './actions.js';
+import { logout, signIn, signUp } from './actions.js';
 
 type State = {
   dataStatus: ValueOf<typeof DataStatus>;
@@ -19,17 +19,31 @@ const initialState: State = {
 const { actions, reducer } = createSlice({
   extraReducers(builder) {
     builder
-      .addMatcher(isAnyOf(signUp.pending), state => {
-        state.dataStatus = DataStatus.PENDING;
+      .addCase(logout.fulfilled, state => {
+        state.user = null;
+        state.dataStatus = DataStatus.FULFILLED;
       })
+      .addMatcher(
+        isAnyOf(signUp.pending, signIn.pending, logout.pending),
+        state => {
+          state.dataStatus = DataStatus.PENDING;
+        }
+      )
       .addMatcher(isAnyOf(signUp.fulfilled), (state, action) => {
         state.user = action.payload;
         state.dataStatus = DataStatus.FULFILLED;
       })
-      .addMatcher(isAnyOf(signUp.rejected), state => {
-        state.user = null;
-        state.dataStatus = DataStatus.REJECTED;
-      });
+      .addMatcher(isAnyOf(signIn.fulfilled), (state, action) => {
+        state.user = action.payload.user;
+        state.dataStatus = DataStatus.FULFILLED;
+      })
+      .addMatcher(
+        isAnyOf(signUp.rejected, signIn.rejected, logout.rejected),
+        state => {
+          state.user = null;
+          state.dataStatus = DataStatus.REJECTED;
+        }
+      );
   },
   initialState,
   name: 'auth',
